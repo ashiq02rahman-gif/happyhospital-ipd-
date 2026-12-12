@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Happy Hospital & Diagnostic Center — IPD & Billing Portal</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <style>
+    :root {
+      --teal: #0d9488;
+      --teal-dark: #0f766e;
+      --cyan: #0284c7;
+      --emerald: #059669;
+      --amber: #d97706;
+      --rose: #e11d48;
+      --violet: #7c3aed;
+      --indigo: #4f46e5;
+      --bg: #eef2f6;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #dbe4ee;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body { background: var(--bg); color: var(--ink); min-height: 100vh; }
+    .hidden { display: none !important; }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes drift {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(24px, -20px) scale(1.06); }
+    }
+    .anim-view { animation: fadeSlide 0.28s ease forwards; }
+
+    /* STEP 1: LOCK SCREEN */
+    .lock-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      background: linear-gradient(135deg, #042f2e 0%, #0f172a 52%, #075985 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow: hidden;
+    }
+    .glow {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(75px);
+      opacity: 0.45;
+      animation: drift 8s ease-in-out infinite;
+    }
+    .g1 { width: 320px; height: 320px; background: #14b8a6; top: -70px; left: -60px; }
+    .g2 { width: 360px; height: 360px; background: #38bdf8; bottom: -80px; right: -60px; animation-delay: 2s; }
+
+    .lock-box {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 440px;
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 34px 30px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35);
+      animation: fadeSlide 0.4s ease;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; }
+    .brand-center { text-align: center; margin-bottom: 22px; }
+    .brand-center img { width: 70px; height: 70px; object-fit: contain; margin-bottom: 10px; }
+    .brand-center h1 { font-size: 20px; font-weight: 800; color: #0f172a; line-height: 1.3; }
+    .brand-center p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    .alert-box {
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    .field { margin-bottom: 15px; }
+    .field label { display: block; font-size: 12.5px; font-weight: 700; color: #334155; margin-bottom: 6px; }
+    .field-input { position: relative; }
+    .field-input i { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: #94a3b8; }
+    .field-input input, .field select, .field input {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 11px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--ink);
+      outline: none;
+    }
+    .field-input input { padding-left: 38px; }
+    .field input:focus, .field select:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14); }
+
+    .btn {
+      border: none;
+      border-radius: 11px;
+      padding: 11px 18px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: 0.2s;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-teal { background: linear-gradient(135deg, var(--teal), var(--teal-dark)); color: #fff; }
+    .btn-full { width: 100%; }
+    .btn-light { background: #e2e8f0; color: #1e293b; }
+    .btn-danger { background: #ffe4e6; color: #be123c; border: 1px solid #fecdd3; }
+    .btn-danger:hover { background: var(--rose); color: #fff; }
+
+    /* STEP 2: HEADER & NAVIGATION */
+    .header {
+      background: linear-gradient(90deg, #042f2e 0%, #0f766e 60%, #0369a1 100%);
+      color: #fff;
+      padding: 14px 26px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.15);
+    }
+    .header-left { display: flex; align-items: center; gap: 14px; }
+    .header-left img { width: 48px; height: 48px; object-fit: contain; background: #fff; border-radius: 10px; padding: 4px; }
+    .header-left h2 { font-size: 18px; font-weight: 800; line-height: 1.25; }
+    .header-left p { font-size: 12px; color: #ccfbf1; }
+    .header-right { display: flex; align-items: center; gap: 10px; }
+    .clock-pill { background: rgba(255,255,255,0.14); padding: 7px 12px; border-radius: 9px; font-size: 13px; font-weight: 700; }
+    .user-pill { background: #fef08a; color: #422006; padding: 7px 13px; border-radius: 9px; font-size: 12.5px; font-weight: 800; }
+
+    .kpi-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 14px;
+      padding: 18px 26px 8px;
+    }
+    .kpi-box {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 14px 16px;
+      border-left: 5px solid var(--teal);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+    }
+    .kpi-box.c-indigo { border-left-color: var(--indigo); }
+    .kpi-box.c-rose { border-left-color: var(--rose); }
+    .kpi-box.c-emerald { border-left-color: var(--emerald); }
+    .kpi-box.c-amber { border-left-color: var(--amber); }
+    .kpi-box.c-cyan { border-left-color: var(--cyan); }
+    .kpi-box.c-violet { border-left-color: var(--violet); }
+    .kpi-box span { font-size: 12px; font-weight: 700; color: var(--muted); }
+    .kpi-box h3 { font-size: 17.5px; font-weight: 800; margin-top: 3px; }
+
+    .tab-bar {
+      display: flex;
+      gap: 8px;
+      padding: 12px 26px;
+      overflow-x: auto;
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+      margin-top: 10px;
+    }
+    .tab-btn {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid transparent;
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tab-btn.active {
+      background: var(--teal);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(13, 148, 136, 0.25);
+    }
+
+    .container { max-width: 1400px; margin: 0 auto; padding: 22px 26px 50px; }
+    .view-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+    .view-head h2 { font-size: 20px; font-weight: 800; }
+    .view-head p { font-size: 13px; color: var(--muted); }
+
+    /* COLORFUL MODULE CARDS IN HUB */
+    .hub-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+      gap: 18px;
+    }
+    .m-card {
+      border-radius: 18px;
+      padding: 22px;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 185px;
+    }
+    .m-card:hover { transform: translateY(-5px); box-shadow: 0 16px 32px rgba(15, 23, 42, 0.2); }
+    .grad-1 { background: linear-gradient(135deg, #0d9488, #0284c7); }
+    .grad-2 { background: linear-gradient(135deg, #059669, #0d9488); }
+    .grad-3 { background: linear-gradient(135deg, #d97706, #ea580c); }
+    .grad-3b { background: linear-gradient(135deg, #b45309, #dc2626); }
+    .grad-4 { background: linear-gradient(135deg, #2563eb, #4f46e5); }
+    .grad-5 { background: linear-gradient(135deg, #4f46e5, #7c3aed); }
+    .grad-6 { background: linear-gradient(135deg, #e11d48, #be185d); }
+    .grad-7 { background: linear-gradient(135deg, #7c3aed, #9333ea); }
+    .grad-8 { background: linear-gradient(135deg, #1e293b, #334155); }
+
+    .m-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .m-top i { font-size: 26px; background: rgba(255,255,255,0.2); padding: 11px; border-radius: 12px; }
+    .m-step { font-size: 11px; font-weight: 800; background: rgba(0,0,0,0.22); padding: 4px 10px; border-radius: 999px; }
+    .m-card h3 { font-size: 17px; font-weight: 800; margin-bottom: 6px; }
+    .m-card p { font-size: 12.5px; opacity: 0.92; line-height: 1.45; margin-bottom: 14px; }
+    .m-go { font-size: 12.5px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px; }
+
+    /* PANEL & FORMS */
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+    }
+    .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .span-all { grid-column: 1 / -1; }
+    .comm-box {
+      background: #f5f3ff;
+      border: 1.5px dashed #8b5cf6;
+      border-radius: 12px;
+      padding: 15px;
+      margin: 16px 0;
+    }
+    .comm-summary { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 13px; font-weight: 700; color: #5b21b6; }
+
+    .billing-wrap { display: grid; grid-template-columns: 1fr 310px; gap: 18px; align-items: start; }
+    @media (max-width: 960px) { .billing-wrap { grid-template-columns: 1fr; } }
+    .sum-line { display: flex; justify-content: space-between; padding: 8px 0; font-size: 13.5px; border-bottom: 1px dashed #e2e8f0; }
+    .sum-strong { font-weight: 800; font-size: 15px; border-bottom: 1.5px solid #cbd5e1; }
+    .sum-due { background: #fffbeb; color: #b45309; padding: 10px; border-radius: 9px; font-weight: 800; margin-top: 8px; border: none; }
+
+    /* CABINS */
+    .cabin-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin-top: 10px; margin-bottom: 20px; }
+    .c-tile { border-radius: 13px; padding: 14px; border: 2px solid #cbd5e1; background: #fff; }
+    .c-tile.free { border-color: #34d399; background: #ecfdf5; }
+    .c-tile.busy { border-color: #f87171; background: #fef2f2; }
+
+    /* TABLES */
+    .tbl-wrap { overflow-x: auto; margin-top: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { background: #f8fafc; padding: 11px; text-align: left; border-bottom: 1.5px solid var(--line); font-weight: 700; }
+    td { padding: 10px 11px; border-bottom: 1px solid var(--line); }
+
+    .badge { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+    .b-green { background: #dcfce7; color: #166534; }
+    .b-amber { background: #fef3c7; color: #b45309; }
+    .b-blue { background: #dbeafe; color: #1e40af; }
+
+    .filter-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+    .stat-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+    .stat-card span { font-size: 12px; color: var(--muted); font-weight: 700; }
+    .stat-card strong { display: block; font-size: 19px; color: var(--teal-dark); margin-top: 4px; }
+
+    /* TOAST */
+    .toast-wrap { position: fixed; bottom: 18px; right: 18px; z-index: 3000; display: flex; flex-direction: column; gap: 8px; }
+    .toast-msg { background: #0f172a; color: #fff; padding: 11px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; }
+
+    /* PRINT MODAL */
+    .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.75); z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .modal-card { background: #fff; width: 100%; max-width: 800px; border-radius: 14px; overflow: hidden; max-height: 92vh; display: flex; flex-direction: column; }
+    .modal-top { background: #0f172a; color: #fff; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; }
+    .sheet { padding: 28px 34px; overflow-y: auto; background: #fff; color: #000; }
+    .s-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 16px; gap: 12px; }
+    .s-head-left { display: flex; align-items: center; gap: 12px; }
+    .s-head-left img { width: 58px; height: 58px; object-fit: contain; }
+    .s-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; background: #f8fafc; border: 1px solid #cbd5e1; padding: 12px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; }
+    .s-table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 13px; }
+    .s-table th, .s-table td { border: 1px solid #cbd5e1; padding: 8px 10px; }
+    .num-r { text-align: right; }
+    .s-tot-wrap { display: flex; justify-content: flex-end; }
+    .s-tot { width: 300px; border-collapse: collapse; font-size: 13px; }
+    .s-tot td { padding: 5px 8px; border-bottom: 1px solid #e2e8f0; }
+    .s-tot td:last-child { text-align: right; font-weight: 700; }
+    .s-sigs { display: flex; justify-content: space-between; margin-top: 42px; font-size: 12px; }
+    .s-sig { width: 185px; border-top: 1px solid #334155; text-align: center; padding-top: 5px; }
+    .s-credit { text-align: center; font-size: 10px; color: #94a3b8; margin-top: 18px; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #print-content, #print-content * { visibility: visible; }
+      #print-content { position: fixed; inset: 0; padding: 16px 22px; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="toast-wrap" class="toast-wrap"></div>
+
+  <!-- STEP 1: LOCK SCREEN -->
+  <section id="lock-screen" class="lock-screen">
+    <div class="glow g1"></div>
+    <div class="glow g2"></div>
+    <div class="lock-box">
+      <div class="status-pill">
+        <span class="dot"></span>
+        <span id="conn-status">Connecting Cloud Server...</span>
+      </div>
+      <div class="brand-center">
+        <img src="./logo.png" alt="Logo" onerror="this.style.display='none'" />
+        <h1>Happy Hospital &amp;<br />Diagnostic Center</h1>
+        <p>West Khabaspur, Faridpur</p>
+      </div>
+      <div id="login-error" class="alert-box hidden"></div>
+      <form id="login-form" autocomplete="off">
+        <div class="field">
+          <label for="u-input">Username</label>
+          <div class="field-input">
+            <i class="fa-solid fa-user"></i>
+            <input type="text" id="u-input" placeholder="Enter username" autocomplete="off" spellcheck="false" required />
+          </div>
+        </div>
+        <div class="field">
+          <label for="p-input">Password</label>
+          <div class="field-input">
+            <i class="fa-solid fa-lock"></i>
+            <input type="password" id="p-input" placeholder="••••••••" autocomplete="new-password" required />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-teal btn-full">
+          <span>Login</span>
+          <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- STEP 2: MAIN PORTAL -->
+  <div id="main-portal" class="hidden">
+    <header class="header">
+      <div class="header-left">
+        <img src="./logo.png" alt="Logo" onerror="this.style.display='none'" />
+        <div>
+          <h2>Happy Hospital &amp;<br />Diagnostic Center</h2>
+          <p>West Khabaspur, Faridpur &bull; IPD &amp; Billing Management System</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <span id="clock-box" class="clock-pill">--:--:--</span>
+        <span id="role-tag" class="user-pill">Admin</span>
+        <button id="lock-btn" class="btn btn-danger"><i class="fa-solid fa-lock"></i> Lock</button>
+      </div>
+    </header>
+
+    <!-- LIVE BALANCE BAR (ADMISSION ADVANCE, ADMISSION DUE & BILLING SEPARATED) -->
+    <section class="kpi-bar">
+      <div class="kpi-box c-indigo"><span>Admission Advance Paid</span><h3 id="k-adm-adv">0 BDT</h3></div>
+      <div class="kpi-box c-rose"><span>Admission Due</span><h3 id="k-adm-due">0 BDT</h3></div>
+      <div class="kpi-box"><span>Total Billing Amount</span><h3 id="k-billed">0 BDT</h3></div>
+      <div class="kpi-box c-emerald"><span>Billing Paid</span><h3 id="k-paid">0 BDT</h3></div>
+      <div class="kpi-box c-amber"><span>Billing Current Due</span><h3 id="k-due">0 BDT</h3></div>
+      <div class="kpi-box c-cyan"><span>Due Collected</span><h3 id="k-due-rec">0 BDT</h3></div>
+      <div class="kpi-box c-violet"><span>Total Discount</span><h3 id="k-disc">0 BDT</h3></div>
+    </section>
+
+    <!-- TOP MODULE TABS -->
+    <nav class="tab-bar">
+      <button class="tab-btn active" data-view="v-hub"><i class="fa-solid fa-border-all"></i> Dashboard Hub</button>
+      <button class="tab-btn" data-view="v-adm"><i class="fa-solid fa-bed-pulse"></i> Patient Admission</button>
+      <button class="tab-btn" data-view="v-adm-due"><i class="fa-solid fa-user-clock"></i> Admission Due Collection</button>
+      <button class="tab-btn" data-view="v-bill"><i class="fa-solid fa-file-invoice-dollar"></i> IPD Billing</button>
+      <button class="tab-btn" data-view="v-due"><i class="fa-solid fa-hand-holding-dollar"></i> Billing Due Collection</button>
+      <button class="tab-btn" data-view="v-cabin"><i class="fa-solid fa-door-open"></i> Cabin Map</button>
+      <button class="tab-btn" data-view="v-hist"><i class="fa-solid fa-calendar-days"></i> Date Billing Sheet</button>
+      <button class="tab-btn admin-tab" data-view="v-ot"><i class="fa-solid fa-scalpel"></i> OT &amp; Purpose Sheet</button>
+      <button class="tab-btn admin-tab" data-view="v-comm"><i class="fa-solid fa-percent"></i> Commission Sheet</button>
+      <button class="tab-btn admin-tab" data-view="v-admin"><i class="fa-solid fa-chart-pie"></i> Admin Control &amp; Cancel</button>
+    </nav>
+
+    <main class="container">
+      <!-- HUB VIEW -->
+      <section id="v-hub" class="view-page anim-view">
+        <div class="view-head">
+          <div>
+            <h2>Select a Module</h2>
+            <p>Click any colorful card below to open that section.</p>
+          </div>
+          <div style="display:flex;gap:10px;font-size:13px;font-weight:700;">
+            <span class="badge b-green">Admitted: <span id="h-adm-cnt">0</span></span>
+            <span class="badge b-blue">Free Cabins: <span id="h-free-cnt">12</span>/12</span>
+          </div>
+        </div>
+
+        <div class="hub-cards">
+          <div class="m-card grad-1" onclick="openTab('v-adm')">
+            <div>
+              <div class="m-top"><i class="fa-solid fa-hospital-user"></i><span class="m-step">STEP 01</span></div>
+              <h3>Patient Admission</h3>
+              <p>Current-date admission only, 11-digit numeric phone, guardian type, optional NID, and admission advance/due.</p>
+            </div>
+            <span class="m-go">Open Admission <i class="fa-solid fa-arrow-right"></i></span>
+          </div>
+
+          <div class="m-card grad-3b" onclick="openTab('v-adm-due')">
+            <div>
+              <div class="m-top"><i class="fa-solid fa-user-clock"></i><span class="m-step">ADMISSION DUE</span></div>
+              <h3>Admission Due Collection</h3>
+              <p>Select a date to see admission dues &amp; referral names, click ID to mark paid, and update main balance.</p>
+            </div>
+            <span class="m-go">Open Admission Due <i class="fa-solid fa-arrow-right"></i></span>
+          </div>
+
+          <div class="m-card grad-2" onclick="openTab('v-bill')">
+            <div>
+              <div class="m-top"><i class="fa-solid fa-receipt"></i><span class="m-step">STEP 02</span></div>
+              <h3>IPD Billing &amp; Discharge</h3>
+              <p>Current-date billing only, Cabin/General Rent Charge, extra services, and print A4 invoice.</p>
+            </div>
+            <span class="m-go">Open Billing <i class="fa-solid fa-arrow-right"></i></span>
+          </div>
+
+          <div class="m-card grad-3" onclick="openTab('v-due')">
+            <div>
+              <div class="m-top"><i class="fa-solid fa-coins"></i><span class="m-step">STEP 03</span></div>
+              <h3>Billing Due Collection</h3>
+              <p>Search patient ID or 11-digit mobile, collect pending billing dues, and print due slip.</p>
+            </div>
+            <span class="m-go">Open Billing Due <i class="fa-solid fa-arrow-right"></i></span>
+          </div>
+
+          <div class="m-card grad-4" onclick="openTab('v-cabin')">
+            <div>
+              <div class="m-top"><i class="fa-solid fa-bed"></i><span class="m-step">STEP 04</span></div>
+              <h3>Cabin Occupancy (201–309)</h3>
+              <p>Real-time view of 2nd &amp; 3rd floor cabins and current patient occupancy.</p>
+            </div>
+            <span class="m-go">View Cabins <i class="fa-solid fa-arrow-right"></i></span>
+          </div>
+
+          <div class="m-card grad-5" onclick="openTab('v-hist')">
+            <div>
+              <div class="m-top"><i class="fa-solid fa-calendar-check"></i><span class="m-step">SHEET 01</span></div>
+              <h3>Date-Wise Billing Sheet</h3>
+              <p>Filter full month (1st to 28/30/31), custom range, or any single date.</p>
+            </div>
+            <span class="m-go">View Sheet <i class="fa-solid fa-arrow-right"></i></span>
+          </div>
+
+          <div class="m-card grad-6 admin-tab" onclick="openTab('v-ot')">
+            <div>
+              <div class="m-top"><i class="fa-solid fa-heart-pulse"></i><span class="m-step">ADMIN SHEET</span></div>
+              <h3>OT &amp; Purpose Sheet</h3>
+              <p>Track all operations, surgeons, treatment purposes, and date-range totals.</p>
+            </div>
+            <span class="m-go">Open OT Sheet <i class="fa-solid fa-arrow-right"></i></span>
+          </div>
+
+          <div class="m-card grad-7 admin-tab" onclick="openTab('v-comm')">
+            <div>
+              <div class="m-top"><i class="fa-solid fa-handshake"></i><span class="m-step">ADMIN SHEET</span></div>
+              <h3>Commission Ledger</h3>
+              <p>View agent commission allocations, discount deductions, and net payouts.</p>
+            </div>
+            <span class="m-go">Open Commission <i class="fa-solid fa-arrow-right"></i></span>
+          </div>
+
+          <div class="m-card grad-8 admin-tab" onclick="openTab('v-admin')">
+            <div>
+              <div class="m-top"><i class="fa-solid fa-shield-halved"></i><span class="m-step">ADMIN CONTROL</span></div>
+              <h3>Admin Control &amp; Cancel</h3>
+              <p>Separate Admission Cancellation and Billing Removal sections, plus CSV export.</p>
+            </div>
+            <span class="m-go">Open Admin <i class="fa-solid fa-arrow-right"></i></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ADMISSION VIEW (CURRENT DATE ONLY, NO SUGGESTIONS) -->
+      <section id="v-adm" class="view-page anim-view hidden">
+        <div class="view-head">
+          <h2>Patient Admission (Current Date Only)</h2>
+          <span class="badge b-blue" style="font-size:13px;">Next ID: <strong id="next-id-lbl">HH-1001</strong></span>
+        </div>
+        <form id="adm-form" class="panel grid-form" autocomplete="off">
+          <div class="field">
+            <label>Admission Date (Today Only) *</label>
+            <input type="date" id="a-date" required />
+          </div>
+          <div class="field">
+            <label>Patient Name *</label>
+            <input type="text" id="a-name" placeholder="Patient full name" autocomplete="off" autocorrect="off" spellcheck="false" required />
+          </div>
+          <div class="field">
+            <label>Age *</label>
+            <input type="text" id="a-age" placeholder="e.g. 32 Yrs" autocomplete="off" autocorrect="off" spellcheck="false" required />
+          </div>
+          <div class="field">
+            <label>Gender *</label>
+            <select id="a-gender"><option>Male</option><option>Female</option><option>Other</option></select>
+          </div>
+          <div class="field">
+            <label>Mobile Number (11 Digits Only) *</label>
+            <input type="tel" class="phone-11" id="a-phone" placeholder="01XXXXXXXXX" maxlength="11" inputmode="numeric" autocomplete="off" required />
+          </div>
+          <div class="field">
+            <label>Guardian Type *</label>
+            <select id="a-guard-type" required>
+              <option value="Father">Father</option>
+              <option value="Mother">Mother</option>
+              <option value="Brother">Brother</option>
+              <option value="Sister">Sister</option>
+              <option value="Husband">Husband</option>
+              <option value="Wife">Wife</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Guardian Name</label>
+            <input type="text" id="a-guard" placeholder="Guardian name" autocomplete="off" autocorrect="off" spellcheck="false" />
+          </div>
+          <div class="field">
+            <label>NID Number (Optional)</label>
+            <input type="text" id="a-nid" placeholder="National ID (Optional)" autocomplete="off" autocorrect="off" spellcheck="false" />
+          </div>
+          <div class="field">
+            <label>Address *</label>
+            <input type="text" id="a-addr" placeholder="Address" autocomplete="off" autocorrect="off" spellcheck="false" required />
+          </div>
+          <div class="field">
+            <label>Cabin / Bed *</label>
+            <select id="a-cabin" required></select>
+          </div>
+          <div class="field">
+            <label>Consultant Doctor *</label>
+            <input type="text" id="a-doc" placeholder="Doctor name" autocomplete="off" autocorrect="off" spellcheck="false" required />
+          </div>
+          <div class="field">
+            <label>Department / Purpose *</label>
+            <select id="a-purp">
+              <option>General Medicine</option>
+              <option>General Surgery / OT</option>
+              <option>Gynae &amp; Obstetrics</option>
+              <option>Orthopedics</option>
+              <option>Pediatrics</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Admission Fee / Advance Paid Now (BDT)</label>
+            <input type="number" id="a-adv" min="0" value="500" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label>Admission Due Amount (BDT — Separate from Billing)</label>
+            <input type="number" id="a-due" min="0" value="0" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label>Referral / Due Reference Name</label>
+            <input type="text" id="a-ref" placeholder="Referral / Due reference name" autocomplete="off" autocorrect="off" spellcheck="false" />
+          </div>
+          <div class="span-all">
+            <button type="submit" class="btn btn-teal"><i class="fa-solid fa-check"></i> Save Admission &amp; Print Slip</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ADMISSION DUE COLLECTION VIEW (DATE -> LIST -> CLICK ID -> PAY DUE) -->
+      <section id="v-adm-due" class="view-page anim-view hidden">
+        <div class="view-head">
+          <div>
+            <h2>Admission Due Collection</h2>
+            <p>Select a date to view admission dues and referral names. Click a Patient ID to collect due and update main balance.</p>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="filter-row">
+            <div class="field">
+              <label>Select Admission Date</label>
+              <input type="date" id="adm-due-date" />
+            </div>
+            <button type="button" id="adm-due-show-all" class="btn btn-light">Show All Admission Dues</button>
+          </div>
+
+          <div id="adm-due-pay-panel" class="hidden" style="margin-top:14px;padding:16px;background:#fffbeb;border:1.5px solid #f59e0b;border-radius:12px;"></div>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Patient ID (Click to Pay)</th>
+                  <th>Patient Name</th>
+                  <th>Referral / Due Ref. Name</th>
+                  <th>Mobile</th>
+                  <th>Advance Paid</th>
+                  <th>Admission Due</th>
+                  <th>Last Paid Info</th>
+                </tr>
+              </thead>
+              <tbody id="adm-due-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- BILLING VIEW (CURRENT DATE ONLY, RENT CHARGE CABIN/GENERAL + EXTRA SERVICES) -->
+      <section id="v-bill" class="view-page anim-view hidden">
+        <div class="view-head"><h2>IPD Billing &amp; Discharge (Current Date Only)</h2></div>
+        <div class="billing-wrap">
+          <form id="bill-form" class="panel" autocomplete="off">
+            <div class="grid-form">
+              <div class="field">
+                <label>Admitted Patient (Auto-Fill Details)</label>
+                <select id="b-sel-adm"><option value="">-- Select Admitted Patient --</option></select>
+              </div>
+              <div class="field"><label>Billing Date (Today Only) *</label><input type="date" id="b-date" required /></div>
+              <div class="field"><label>Patient ID</label><input type="text" id="b-pid" readonly /></div>
+              <div class="field"><label>Patient Name *</label><input type="text" id="b-name" autocomplete="off" spellcheck="false" required /></div>
+              <div class="field">
+                <label>Mobile (11 Digits Only) *</label>
+                <input type="text" class="phone-11" id="b-phone" maxlength="11" inputmode="numeric" autocomplete="off" required />
+              </div>
+              <div class="field">
+                <label>Rent Type (Cabin / General) *</label>
+                <select id="b-rent-type">
+                  <option value="Cabin">Cabin</option>
+                  <option value="General">General</option>
+                </select>
+              </div>
+              <div class="field"><label>Cabin / Ward Label</label><input type="text" id="b-cabin" autocomplete="off" spellcheck="false" /></div>
+              <div class="field"><label>Doctor / Surgeon *</label><input type="text" id="b-doc" autocomplete="off" spellcheck="false" required /></div>
+              <div class="field">
+                <label>Purpose Category *</label>
+                <select id="b-purp">
+                  <option>General Medicine</option>
+                  <option>Surgery / OT</option>
+                  <option>Gynae &amp; C-Section</option>
+                  <option>Orthopedics</option>
+                  <option>Diagnostic &amp; IPD</option>
+                </select>
+              </div>
+              <div class="field span-all"><label>Operation / OT Name (If Any)</label><input type="text" id="b-ot-name" placeholder="e.g. Appendectomy, C-Section" autocomplete="off" spellcheck="false" /></div>
+            </div>
+
+            <div class="grid-form" style="margin-top:14px;">
+              <div class="field"><label>Rent Charge (Cabin / General)</label><input type="number" class="bc" id="f-rent" min="0" value="0" /></div>
+              <div class="field"><label>OT Charge</label><input type="number" class="bc" id="f-ot" min="0" value="0" /></div>
+              <div class="field"><label>Doctor Fee</label><input type="number" class="bc" id="f-doc" min="0" value="0" /></div>
+              <div class="field"><label>Anesthesia Fee</label><input type="number" class="bc" id="f-ane" min="0" value="0" /></div>
+              <div class="field"><label>Medicine</label><input type="number" class="bc" id="f-med" min="0" value="0" /></div>
+              <div class="field"><label>Lab &amp; Investigation</label><input type="number" class="bc" id="f-srv" min="0" value="0" /></div>
+              <div class="field"><label>Nursing &amp; Ward Service</label><input type="number" class="bc" id="f-nurs" min="0" value="0" /></div>
+              <div class="field"><label>Oxygen / Nebulizer / Misc.</label><input type="number" class="bc" id="f-misc" min="0" value="0" /></div>
+            </div>
+
+            <div class="comm-box">
+              <div style="font-size:13px;font-weight:800;color:#5b21b6;margin-bottom:10px;">
+                <i class="fa-solid fa-lock"></i> Referral Commission &amp; Discount Adjustment (Not on Patient Print)
+              </div>
+              <div class="grid-form">
+                <div class="field"><label>Referral Agent</label><input type="text" id="b-ref" placeholder="Agent name" autocomplete="off" spellcheck="false" /></div>
+                <div class="field"><label>Allocated Commission (BDT)</label><input type="number" class="bc" id="b-comm" min="0" value="0" /></div>
+                <div class="field"><label>Discount Given (BDT)</label><input type="number" class="bc" id="b-disc" min="0" value="0" /></div>
+              </div>
+              <div class="comm-summary">
+                <span>Allocated: <strong id="p-alloc">0 BDT</strong></span>
+                <span>Discount: <strong id="p-disc">0 BDT</strong></span>
+                <span>Net Commission: <strong id="p-net-c">0 BDT</strong></span>
+              </div>
+            </div>
+
+            <div class="grid-form">
+              <div class="field"><label>Bill Paid Now (BDT) *</label><input type="number" class="bc" id="b-paid" min="0" value="0" required /></div>
+              <div class="field">
+                <label>Discharge &amp; Free Cabin?</label>
+                <select id="b-dis"><option value="Discharged">Yes — Discharge</option><option value="Admitted">No — Keep Admitted</option></select>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-teal" style="margin-top:16px;"><i class="fa-solid fa-print"></i> Save Bill &amp; Print Invoice</button>
+          </form>
+
+          <aside class="panel">
+            <h3 style="margin-bottom:12px;">Billing Summary</h3>
+            <div class="sum-line"><span>Subtotal</span><strong id="s-sub">0 BDT</strong></div>
+            <div class="sum-line"><span>Discount</span><strong id="s-disc">- 0 BDT</strong></div>
+            <div class="sum-line sum-strong"><span>Net Bill</span><strong id="s-net">0 BDT</strong></div>
+            <div class="sum-line"><span>Bill Paid</span><strong id="s-paid">0 BDT</strong></div>
+            <div class="sum-line sum-due"><span>Billing Due</span><strong id="s-due">0 BDT</strong></div>
+            <p style="font-size:11.5px;color:#64748b;margin-top:10px;">Note: Admission advance &amp; admission due are tracked separately from billing.</p>
+          </aside>
+        </div>
+      </section>
+
+      <!-- BILLING DUE COLLECTION VIEW -->
+      <section id="v-due" class="view-page anim-view hidden">
+        <div class="view-head"><h2>Billing Due Collection</h2></div>
+        <div class="panel">
+          <div style="display:flex;gap:10px;max-width:540px;">
+            <input type="text" id="due-q" placeholder="Enter Patient ID or 11-digit Mobile..." autocomplete="off" style="flex:1;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:10px;" />
+            <button type="button" id="due-find-btn" class="btn btn-teal">Search</button>
+          </div>
+          <div id="due-box" class="hidden" style="margin-top:14px;padding:14px;background:#fffbeb;border:1px solid #fcd34d;border-radius:12px;"></div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Patient</th><th>Mobile</th><th>Net Bill</th><th>Paid</th><th>Due</th><th>Action</th></tr></thead>
+              <tbody id="due-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- CABIN VIEW -->
+      <section id="v-cabin" class="view-page anim-view hidden">
+        <div class="view-head"><h2>Cabin &amp; Bed Status</h2></div>
+        <div class="panel">
+          <h3>2nd Floor Cabins (201–203)</h3>
+          <div id="cab-f2" class="cabin-list"></div>
+          <h3>3rd Floor Cabins (301–309)</h3>
+          <div id="cab-f3" class="cabin-list"></div>
+        </div>
+      </section>
+
+      <!-- DATE BILLING HISTORY VIEW -->
+      <section id="v-hist" class="view-page anim-view hidden">
+        <div class="view-head"><h2>Date-Wise Billing Sheet</h2></div>
+        <div class="panel filter-row">
+          <div class="field"><label>Month</label><input type="month" id="f-month" /></div>
+          <div class="field"><label>From Date</label><input type="date" id="f-from" /></div>
+          <div class="field"><label>To Date</label><input type="date" id="f-to" /></div>
+          <div class="field"><label>Specific Date</label><input type="date" id="f-single" /></div>
+          <button type="button" id="f-apply" class="btn btn-teal">Filter</button>
+          <button type="button" id="f-full-m" class="btn btn-light">Full Month</button>
+        </div>
+        <div class="panel tbl-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>ID</th><th>Patient</th><th>Rent / Purpose / OT</th><th>Net Bill</th><th>Discount</th><th>Paid</th><th>Due</th><th>Status</th><th>Print</th></tr></thead>
+            <tbody id="hist-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- OT & PURPOSE SHEET (ADMIN) -->
+      <section id="v-ot" class="view-page anim-view hidden">
+        <div class="view-head">
+          <h2>OT &amp; Purpose-Wise Sheet</h2>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input type="date" id="ot-from" /><input type="date" id="ot-to" />
+            <button type="button" id="ot-btn" class="btn btn-teal">Apply</button>
+          </div>
+        </div>
+        <div class="stat-4">
+          <div class="stat-card"><span>Operations (OT)</span><strong id="ot-c1">0</strong></div>
+          <div class="stat-card"><span>Total Cases</span><strong id="ot-c2">0</strong></div>
+          <div class="stat-card"><span>OT Revenue</span><strong id="ot-c3">0 BDT</strong></div>
+          <div class="stat-card"><span>Total Net Revenue</span><strong id="ot-c4">0 BDT</strong></div>
+        </div>
+        <div class="panel tbl-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>ID</th><th>Patient</th><th>Purpose</th><th>Operation / OT</th><th>Doctor</th><th>OT Fee</th><th>Net Bill</th></tr></thead>
+            <tbody id="ot-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- COMMISSION SHEET (ADMIN) -->
+      <section id="v-comm" class="view-page anim-view hidden">
+        <div class="view-head">
+          <h2>Commission Ledger</h2>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input type="date" id="cm-from" /><input type="date" id="cm-to" />
+            <button type="button" id="cm-btn" class="btn btn-teal">Apply</button>
+          </div>
+        </div>
+        <div class="stat-4">
+          <div class="stat-card"><span>Allocated</span><strong id="cm-s1">0 BDT</strong></div>
+          <div class="stat-card"><span>Discount Adjusted</span><strong id="cm-s2">0 BDT</strong></div>
+          <div class="stat-card"><span>Net Commission</span><strong id="cm-s3">0 BDT</strong></div>
+          <div class="stat-card"><span>Cases</span><strong id="cm-s4">0</strong></div>
+        </div>
+        <div class="panel tbl-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>ID</th><th>Patient</th><th>Agent</th><th>Gross</th><th>Allocated</th><th>Discount</th><th>Net Commission</th></tr></thead>
+            <tbody id="cm-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ADMIN OVERVIEW, SEPARATE ADMISSION CANCEL & BILL REMOVE -->
+      <section id="v-admin" class="view-page anim-view hidden">
+        <div class="view-head">
+          <h2>Admin Overview, Admission Cancellation &amp; Bill Removal</h2>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <input type="date" id="ad-from" /><input type="date" id="ad-to" />
+            <button type="button" id="ad-btn" class="btn btn-teal">Update</button>
+            <button type="button" id="csv-btn" class="btn btn-light"><i class="fa-solid fa-file-csv"></i> CSV</button>
+          </div>
+        </div>
+        <div class="stat-4">
+          <div class="stat-card"><span>Admissions</span><strong id="ad-s1">0</strong></div>
+          <div class="stat-card"><span>Admission Advance</span><strong id="ad-s-adv">0 BDT</strong></div>
+          <div class="stat-card"><span>Billing Collected</span><strong id="ad-s3">0 BDT</strong></div>
+          <div class="stat-card"><span>Net Billing Profit (After Comm.)</span><strong id="ad-s4">0 BDT</strong></div>
+        </div>
+
+        <!-- SEPARATE SECTION 1: ADMISSION CANCELLATION -->
+        <div class="panel tbl-wrap">
+          <h3 style="margin-bottom:8px;color:#0f172a;"><i class="fa-solid fa-user-xmark"></i> Admission Records — Cancel Admission (Admin Only)</h3>
+          <table>
+            <thead><tr><th>Date</th><th>Patient ID</th><th>Patient Name</th><th>Guardian / NID</th><th>Cabin</th><th>Admission Advance</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="ad-adm-tbody"></tbody>
+          </table>
+        </div>
+
+        <!-- SEPARATE SECTION 2: BILLING REMOVAL / CANCELLATION -->
+        <div class="panel tbl-wrap" style="margin-top:18px;">
+          <h3 style="margin-bottom:8px;color:#0f172a;"><i class="fa-solid fa-file-circle-xmark"></i> Billing Records — Remove / Cancel Bill (Admin Only)</h3>
+          <table>
+            <thead><tr><th>Date</th><th>Bill / Patient ID</th><th>Patient Name</th><th>Purpose / OT</th><th>Net Bill</th><th>Paid</th><th>Due</th><th>Action</th></tr></thead>
+            <tbody id="ad-bill-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- PRINT MODAL -->
+  <div id="print-modal" class="modal-bg hidden">
+    <div class="modal-card">
+      <div class="modal-top no-print">
+        <strong>Print Preview</strong>
+        <div style="display:flex;gap:8px;">
+          <button type="button" onclick="window.print()" class="btn btn-teal"><i class="fa-solid fa-print"></i> Print</button>
+          <button type="button" onclick="closePrint()" class="btn btn-danger">Close</button>
+        </div>
+      </div>
+      <div id="print-content" class="sheet"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
